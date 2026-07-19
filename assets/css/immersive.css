@@ -1,0 +1,334 @@
+/* ============================================================================
+ * immersive.css — Experiencia inmersiva paso a paso (solo capa web)
+ * ----------------------------------------------------------------------------
+ * Convierte cada formulario en un recorrido guiado tipo "test interactivo":
+ * fondo temático animado con el color de la etapa, una sección a la vez en una
+ * tarjeta protagonista, navegación Atrás/Siguiente y progreso "Paso X de Y".
+ * Todo el CSS del asistente vive bajo body.immersive-on: si el JS falla o el
+ * usuario elige "ver completo", la página clásica sigue funcionando intacta.
+ * El PDF no se ve afectado en absoluto.
+ * ========================================================================== */
+
+/* ---- Tipografía protagonista (carga con fallback elegante) --------------- */
+.immersive-on {
+  --font: "Figtree", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  font-family: var(--font);
+}
+
+/* ============================================================================
+ * FONDO TEMÁTICO — gradiente de etapa + puntos "neuronales" + orbes flotantes
+ * ========================================================================== */
+.imm-bg {
+  position: fixed; inset: 0; z-index: -1; overflow: hidden;
+  background:
+    radial-gradient(120% 90% at 85% -10%, var(--stage-tint) 0%, transparent 55%),
+    radial-gradient(110% 90% at -10% 100%, var(--stage-tint-2) 0%, transparent 60%),
+    linear-gradient(175deg, #ffffff 0%, var(--stage-tint-2) 130%);
+}
+/* malla de puntos, guiño a las neuronas/nodos del logo institucional */
+.imm-bg::after {
+  content: ""; position: absolute; inset: 0;
+  background-image: radial-gradient(color-mix(in srgb, var(--stage) 22%, transparent) 1.3px, transparent 1.4px);
+  background-size: 30px 30px;
+  -webkit-mask-image: linear-gradient(180deg, rgba(0,0,0,.55), rgba(0,0,0,.16) 45%, transparent 80%);
+          mask-image: linear-gradient(180deg, rgba(0,0,0,.55), rgba(0,0,0,.16) 45%, transparent 80%);
+}
+/* Orbes como gradientes radiales (borde suave sin filter:blur — mucho más
+ * económicos de pintar; importante en móviles y equipos modestos). */
+.imm-orb {
+  position: absolute; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle,
+    color-mix(in srgb, var(--stage) 55%, transparent) 0%,
+    color-mix(in srgb, var(--stage) 30%, transparent) 40%,
+    transparent 70%);
+  will-change: transform;
+}
+.imm-orb--1 { width: 60vmin; height: 60vmin; top: -20vmin; right: -14vmin;  opacity: .22; }
+.imm-orb--2 { width: 46vmin; height: 46vmin; bottom: -16vmin; left: -12vmin; opacity: .18; }
+.imm-orb--3 { width: 30vmin; height: 30vmin; top: 40%; left: 64%; opacity: .12; }
+.can-animate .imm-orb--1 { animation: orbFloat1 26s ease-in-out infinite alternate; }
+.can-animate .imm-orb--2 { animation: orbFloat2 32s ease-in-out infinite alternate; }
+.can-animate .imm-orb--3 { animation: orbFloat3 38s ease-in-out infinite alternate; }
+@keyframes orbFloat1 { to { transform: translate3d(-6vmin, 8vmin, 0) scale(1.12); } }
+@keyframes orbFloat2 { to { transform: translate3d(7vmin, -6vmin, 0) scale(1.08); } }
+@keyframes orbFloat3 { to { transform: translate3d(-9vmin, -7vmin, 0) scale(1.18); } }
+
+/* ============================================================================
+ * CROMO DEL ASISTENTE — progreso superior y navegación inferior
+ * ========================================================================== */
+.imm-progress {
+  position: sticky; top: 0; z-index: 39;
+  background: color-mix(in srgb, #ffffff 82%, transparent);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--line);
+}
+.imm-progress__inner {
+  max-width: 860px; margin: 0 auto; padding: 9px 20px;
+  display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+}
+.imm-progress__label {
+  font-size: .82rem; font-weight: 700; color: var(--slate); letter-spacing: .2px;
+  min-width: 0;
+}
+.imm-progress__label b { color: var(--stage-strong); }
+.imm-progress__dots { display: flex; align-items: center; gap: 7px; margin-left: auto; }
+.imm-dot {
+  width: 9px; height: 9px; border-radius: 999px; padding: 0; border: none;
+  background: var(--line-strong); cursor: default;
+  transition: width .3s var(--ease), background .3s var(--ease), transform .2s var(--ease);
+}
+.imm-dot--visited { background: color-mix(in srgb, var(--stage) 55%, #fff); cursor: pointer; }
+.imm-dot--visited:hover { transform: scale(1.3); }
+.imm-dot--current { width: 26px; background: var(--stage-strong); }
+.imm-dot:focus-visible { outline: 2px solid var(--stage-strong); outline-offset: 2px; }
+.imm-progress__mode { display: none; font-weight: 800; font-size: .86rem; color: var(--stage-strong); }
+
+/* Interruptor Vista guiada / Formulario completo (retorno claro y siempre visible) */
+.imm-switch {
+  display: inline-flex; align-items: center; gap: 2px; margin-left: auto;
+  background: var(--surface-2); border: 1px solid var(--line); border-radius: 999px; padding: 3px;
+}
+.imm-switch__opt {
+  display: inline-flex; align-items: center; gap: 7px;
+  font-family: inherit; font-size: .8rem; font-weight: 700; color: var(--muted);
+  border: none; background: none; cursor: pointer;
+  border-radius: 999px; padding: 7px 14px; white-space: nowrap;
+  transition: color .2s var(--ease), background .2s var(--ease), box-shadow .2s var(--ease);
+}
+.imm-switch__opt svg { width: 15px; height: 15px; flex: none; }
+.imm-switch__opt:hover { color: var(--stage-strong); }
+.imm-switch__opt.is-on {
+  color: var(--stage-strong); background: #fff;
+  box-shadow: 0 1px 2px rgba(20,28,40,.12);
+}
+.imm-switch__opt:focus-visible { outline: 2px solid var(--stage-strong); outline-offset: 2px; }
+
+.imm-progress__bar { height: 3px; background: var(--surface-2); }
+.imm-progress__bar i {
+  display: block; height: 100%; width: 0;
+  background: linear-gradient(90deg, var(--stage), var(--stage-strong));
+  transition: width .5s var(--ease);
+}
+
+/* Barra de navegación inferior (Atrás / Siguiente) */
+.imm-nav {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 38;
+  background: color-mix(in srgb, #ffffff 86%, transparent);
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  border-top: 1px solid var(--line);
+  padding: 12px 20px calc(12px + env(safe-area-inset-bottom, 0px));
+}
+.imm-nav__inner {
+  max-width: 860px; margin: 0 auto;
+  display: flex; align-items: center; gap: 12px;
+}
+.imm-nav__msg { flex: 1; font-size: .82rem; font-weight: 600; color: var(--danger); min-width: 0; }
+.imm-btn {
+  display: inline-flex; align-items: center; gap: 9px;
+  font-family: inherit; font-size: .95rem; font-weight: 700; letter-spacing: .2px;
+  border-radius: 999px; cursor: pointer; white-space: nowrap;
+  transition: transform .18s var(--ease), box-shadow .18s var(--ease),
+              background .18s var(--ease), color .18s var(--ease);
+}
+.imm-btn svg { width: 17px; height: 17px; flex: none; }
+.imm-btn:focus-visible { outline: 3px solid color-mix(in srgb, var(--stage) 55%, #fff); outline-offset: 2px; }
+.imm-btn--next {
+  border: none; background: var(--stage-strong); color: #fff;
+  padding: 13px 26px;
+  box-shadow: 0 10px 24px -10px color-mix(in srgb, var(--stage-strong) 65%, transparent);
+}
+.imm-btn--next:hover { transform: translateY(-2px);
+  box-shadow: 0 14px 30px -10px color-mix(in srgb, var(--stage-strong) 75%, transparent); }
+.imm-btn--next:active { transform: scale(.97); }
+.imm-btn--back {
+  border: 1.5px solid var(--line-strong); background: #fff; color: var(--slate);
+  padding: 11px 20px;
+}
+.imm-btn--back:hover { border-color: var(--stage); color: var(--stage-strong); }
+.imm-btn--back[hidden] { display: none; }
+
+/* ============================================================================
+ * MODO "FORMULARIO COMPLETO" — todo en una página, con retorno a la vista guiada
+ * En este modo se retira 'immersive-on' (vuelve el diseño clásico), pero el
+ * cromo superior permanece con el interruptor, para regresar sin confusión.
+ * ========================================================================== */
+body.immersive-complete .imm-progress__dots,
+body.immersive-complete .imm-progress__label,
+body.immersive-complete .imm-progress__bar,
+body.immersive-complete .progress-chip { display: none; }
+body.immersive-complete .imm-progress__mode { display: inline; }
+body.immersive-complete .imm-nav { display: none; }
+body.immersive-complete .imm-welcome-step { display: none; }
+/* En modo completo el encabezado clásico de cada sección ya numera; ocultamos
+ * el "chip" del asistente, pero conservamos los distintivos de fase (banners). */
+body.immersive-complete .imm-step__chip { display: none; }
+body.immersive-complete .imm-step__head:empty { display: none; }
+body.immersive-complete .imm-step__banner { margin: 4px 0 14px; }
+/* El fondo temático se conserva; el formulario clásico se apoya sobre él. */
+body.immersive-complete .page { padding-bottom: 96px; }
+
+/* ============================================================================
+ * PASOS — tarjeta protagonista, una sección a la vez
+ * ========================================================================== */
+.immersive-on .page { max-width: none; padding: 0 20px 132px; }
+.immersive-on #stageHead, .immersive-on #motiv, .immersive-on #actions { display: none; }
+.immersive-on .form-intro { display: none; }
+
+.immersive-on .imm-step { display: none; }
+.immersive-on .imm-step.active {
+  display: block; position: relative; overflow: hidden;
+  isolation: isolate;                     /* la marca de agua queda detrás del contenido */
+  max-width: 780px; margin: 30px auto 0;
+  background: #ffffff;
+  border: 1px solid var(--line);
+  border-top: 4px solid var(--stage);
+  border-radius: 22px;
+  padding: clamp(24px, 4.5vw, 44px);
+  box-shadow:
+    0 30px 70px -30px color-mix(in srgb, var(--stage) 28%, rgba(20,28,40,.25)),
+    0 3px 10px rgba(20,28,40,.05);
+}
+/* Ícono temático translúcido detrás de cada paso */
+.imm-step__wm {
+  position: absolute; right: -22px; bottom: -26px; width: 168px; height: 168px;
+  color: var(--stage); opacity: .05; z-index: 0; pointer-events: none;
+}
+.imm-step__wm svg { width: 100%; height: 100%; display: block; }
+.immersive-on .imm-step.active > *:not(.imm-step__wm) { position: relative; z-index: 1; }
+.immersive-on .imm-step:not(.active) .imm-step__wm { display: none; }
+.can-animate.immersive-on .imm-step.active { animation: immStepIn .45s var(--ease); }
+.can-animate.immersive-on .imm-step.active.from-back { animation: immStepBack .45s var(--ease); }
+@keyframes immStepIn   { from { opacity: 0; transform: translateX(52px); } to { opacity: 1; transform: none; } }
+@keyframes immStepBack { from { opacity: 0; transform: translateX(-52px); } to { opacity: 1; transform: none; } }
+.can-animate.immersive-on .imm-step.shake { animation: immShake .4s var(--ease); }
+@keyframes immShake {
+  20% { transform: translateX(-7px); } 45% { transform: translateX(6px); }
+  70% { transform: translateX(-4px); } 90% { transform: translateX(2px); }
+}
+
+/* dentro del paso, la sección pierde su marco (la tarjeta ya es el marco) */
+.immersive-on .imm-step .section {
+  border: none; background: none; box-shadow: none; padding: 0; margin: 0;
+}
+.immersive-on .imm-step .section .section__head { box-shadow: none; background: none; padding: 0; border: none; }
+.immersive-on .section.in-view { animation: none; }   /* la transición del paso ya anima */
+
+/* encabezado del paso */
+.imm-step__chip {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: var(--stage-tint); color: var(--stage-strong);
+  border: 1px solid color-mix(in srgb, var(--stage) 40%, #fff);
+  font-size: .74rem; font-weight: 800; letter-spacing: 1.2px; text-transform: uppercase;
+  border-radius: 999px; padding: 5px 14px; margin: 0 0 14px;
+}
+.imm-step__banner {
+  display: inline-flex; align-items: center;
+  background: var(--stage-strong); color: #fff;
+  font-size: .72rem; font-weight: 800; letter-spacing: 1.4px; text-transform: uppercase;
+  border-radius: 999px; padding: 6px 16px; margin: 0 10px 14px 0;
+}
+.immersive-on .imm-step .section__num { display: none; }
+.immersive-on .imm-step .section__title {
+  display: block;
+  font-size: clamp(1.35rem, 3.6vw, 1.72rem); line-height: 1.22;
+  font-weight: 800; letter-spacing: -.3px; color: var(--ink);
+  white-space: normal; overflow: visible;         /* textos completos, sin cortes */
+}
+.immersive-on .imm-step legend { padding: 0; margin: 0 0 6px; max-width: 100%; }
+.immersive-on .imm-step .section__done { margin-left: 0; margin-top: 8px; }
+
+/* campos más protagónicos dentro del paso */
+.immersive-on .imm-step .field__label { font-size: 1.04rem; line-height: 1.4; white-space: normal; }
+.immersive-on .imm-step .field__help { font-size: .9rem; }
+.immersive-on .imm-step .control { font-size: 1rem; }
+.immersive-on .imm-step textarea.control { overflow: hidden; resize: none; } /* autocrece por JS */
+.immersive-on .field:focus-within > .control {
+  border-color: var(--stage);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--stage) 16%, transparent);
+}
+
+/* ---- Bloque "Ejemplo:" (todas las vistas, no solo inmersiva) ------------- */
+.field__example {
+  display: flex; gap: 9px; align-items: flex-start;
+  background: var(--stage-tint-2);
+  border: 1px dashed color-mix(in srgb, var(--stage) 45%, #fff);
+  border-radius: 10px; padding: 9px 13px; margin: 2px 0 10px;
+}
+.field__example svg { flex: none; width: 16px; height: 16px; color: var(--stage-strong); margin-top: 2px; }
+.field__example p { margin: 0; font-size: .87rem; line-height: 1.5; color: var(--slate); }
+.field__example b { color: var(--stage-strong); font-weight: 800; }
+
+/* ============================================================================
+ * PASO DE BIENVENIDA — portada del recorrido
+ * ========================================================================== */
+.imm-welcome { text-align: center; }
+.imm-welcome__kicker {
+  font-size: .74rem; text-transform: uppercase; letter-spacing: 2.2px;
+  color: var(--muted); font-weight: 700; margin: 4px 0 10px;
+}
+.imm-welcome__title {
+  margin: 0; font-size: clamp(2.4rem, 9vw, 3.9rem); line-height: 1.02;
+  font-weight: 800; letter-spacing: -1.5px; color: var(--stage-strong);
+}
+.imm-welcome__sub { margin: 12px auto 0; max-width: 52ch; color: var(--slate); font-size: 1rem; }
+.imm-welcome__quote {
+  margin: 22px auto 0; max-width: 56ch;
+  background: var(--stage-tint-2);
+  border-left: 4px solid var(--stage);
+  border-radius: 0 12px 12px 0;
+  padding: 14px 18px; text-align: left;
+  font-size: 1.02rem; line-height: 1.6; color: var(--ink); font-style: italic;
+}
+.imm-welcome__meta {
+  display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 20px 0 4px;
+}
+.imm-welcome__meta span {
+  font-size: .74rem; font-weight: 700; color: var(--slate);
+  background: var(--surface); border: 1px solid var(--line);
+  border-radius: 999px; padding: 4px 12px;
+}
+.imm-welcome__count { margin: 18px 0 0; font-size: .88rem; color: var(--muted); font-weight: 600; }
+.immersive-on .imm-welcome .stepper { margin: 26px 0 0; text-align: left; }
+.immersive-on .imm-welcome .step { padding: 10px 10px; }
+.immersive-on .imm-welcome .step__name { font-size: .72rem; letter-spacing: .2px; } /* IMPLEMENTAR completo sin corte */
+.immersive-on .imm-welcome .step__here { font-size: .62rem; }
+
+/* el foco programático en títulos es solo para lectores de pantalla */
+.immersive-on .imm-welcome__title:focus,
+.immersive-on .section__title:focus,
+.immersive-on .imm-step:focus { outline: none; }
+
+/* entrada escalonada de la portada */
+.can-animate.immersive-on .imm-step.active .imm-welcome > * { animation: immRise .55s var(--ease) both; }
+.can-animate.immersive-on .imm-step.active .imm-welcome > *:nth-child(2) { animation-delay: .08s; }
+.can-animate.immersive-on .imm-step.active .imm-welcome > *:nth-child(3) { animation-delay: .16s; }
+.can-animate.immersive-on .imm-step.active .imm-welcome > *:nth-child(4) { animation-delay: .24s; }
+.can-animate.immersive-on .imm-step.active .imm-welcome > *:nth-child(5) { animation-delay: .32s; }
+.can-animate.immersive-on .imm-step.active .imm-welcome > *:nth-child(6) { animation-delay: .40s; }
+.can-animate.immersive-on .imm-step.active .imm-welcome > *:nth-child(7) { animation-delay: .48s; }
+@keyframes immRise { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+
+/* ============================================================================
+ * FINAL — el asistente se retira y deja la pantalla de cierre sobre el fondo
+ * ========================================================================== */
+.wizard-done .imm-progress, .wizard-done .imm-nav { display: none; }
+.immersive-on .final-card { max-width: 640px; margin: 44px auto 0; border-radius: 22px; }
+
+/* ---- Alerta global dentro del asistente ---------------------------------- */
+.immersive-on .form-alert { max-width: 780px; margin: 18px auto 0; }
+
+/* ---- Móvil ---------------------------------------------------------------- */
+@media (max-width: 640px) {
+  .imm-progress__inner { padding: 8px 12px; gap: 8px; }
+  .imm-progress__label { font-size: .74rem; }
+  /* Interruptor compacto: solo íconos, para que quepa junto al progreso */
+  .imm-switch__opt { padding: 8px 10px; }
+  .imm-switch__opt span { display: none; }
+  .imm-switch__opt svg { width: 17px; height: 17px; }
+  .immersive-on .imm-step.active { margin-top: 16px; border-radius: 18px; }
+  .imm-nav { padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px)); }
+  .imm-btn--next { flex: 1; justify-content: center; padding: 14px 18px; }
+  .imm-btn--back { padding: 13px 16px; }
+  .imm-nav__msg { flex-basis: 100%; order: 3; text-align: center; }
+  .imm-nav__inner { flex-wrap: wrap; }
+}

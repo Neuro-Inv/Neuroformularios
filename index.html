@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#159C97" />
+  <meta name="description" content="Formatos institucionales del Modelo de Innovación — Neurodinamia / Neuro Innova Salud. Diligencia en línea y descarga tu PDF." />
+  <title>Modelo de Innovación · Neurodinamia — Neuro Innova Salud</title>
+  <link rel="stylesheet" href="assets/css/styles.css" />
+</head>
+<body>
+  <header id="topbar" class="topbar"></header>
+  <main class="page">
+    <section class="hero anim-rise">
+      <h1>Formatos del Modelo de Innovación</h1>
+      <p>Elige el formato que vas a diligenciar. Cada uno es independiente: puedes abrirlo, completarlo y descargar su PDF institucional sin necesidad de los demás.</p>
+    </section>
+    <div id="cards" class="cards"></div>
+    <p class="flow-hint">RETAR → INGENIAR → IMPLEMENTAR → VALIDAR · un recorrido, cuatro momentos.</p>
+  </main>
+  <footer id="siteFoot" class="site-foot"></footer>
+
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/logos.js"></script>
+  <script src="assets/js/icons.js"></script>
+  <script>
+    (function () {
+      var h = function (t, a, k) {
+        var n = document.createElement(t);
+        if (a) for (var key in a) { if (key === "class") n.className = a[key]; else if (key === "text") n.textContent = a[key]; else n.setAttribute(key, a[key]); }
+        (k || []).forEach(function (c) { if (c != null) n.appendChild(typeof c === "string" ? document.createTextNode(c) : c); });
+        return n;
+      };
+      // Barra institucional
+      var L = window.LOGOS || {};
+      var logos = h("div", { class: "topbar__logos" }, [
+        L.neurodinamia ? h("img", { src: L.neurodinamia, alt: "Neurodinamia" }) : null,
+        L.neuroinnova ? h("img", { src: L.neuroinnova, alt: "Neuro Innova Salud" }) : null
+      ]);
+      var name = h("div", { class: "topbar__name" }, [
+        h("b", { text: CONFIG.institucion.nombre }),
+        h("span", { text: CONFIG.institucion.submarca })
+      ]);
+      document.getElementById("topbar").appendChild(h("div", { class: "topbar__inner" }, [ logos, name ]));
+
+      // Tarjetas de las 4 etapas
+      var cards = document.getElementById("cards");
+      CONFIG.ordenProceso.forEach(function (id, i) {
+        var st = CONFIG.etapas[id];
+        var icon = h("span", { class: "card__icon", "aria-hidden": "true" });
+        if (window.STAGE_ICONS && window.STAGE_ICONS[id]) icon.innerHTML = window.STAGE_ICONS[id];
+        var card = h("a", { class: "card", href: id + "/index.html", style: "--stage:" + st.color + ";--stage-strong:" + st.colorStrong + ";--stage-tint-2:" + st.tint2 }, [
+          icon,
+          h("span", { class: "card__step", text: "Paso " + (i + 1) }),
+          h("span", { class: "card__name", text: st.nombre }),
+          h("p", { class: "card__desc", text: st.pdfSubtitulo }),
+          h("span", { class: "card__cta" }, [ "Diligenciar ", h("span", { class: "arw", text: "→" }) ])
+        ]);
+        cards.appendChild(card);
+      });
+
+      // Pie
+      var d = CONFIG.documento;
+      document.getElementById("siteFoot").textContent =
+        CONFIG.institucion.nombre + " — " + CONFIG.institucion.submarca + " · " + d.codigo + " · " + d.version + " · Vigencia " + d.vigencia;
+    })();
+  </script>
+</body>
+</html>
